@@ -39,11 +39,11 @@ def retry(times: int, on: type[Exception]):
                 try:
                     return await func(*args, **kwargs)
                 except on as error:
-                    if attempt == times:
-                        raise
                     logger.warning(
                         "%s failed (attempt %d/%d): %s",
                         func.__name__, attempt, times, error,
                     )
+                    if attempt == times:
+                        raise
         return wrapper
     return decorator
