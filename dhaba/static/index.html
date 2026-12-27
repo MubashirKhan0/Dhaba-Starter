@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dhaba Express — Test Console</title>
+  <style>
+    :root {
+      --bg: #f6f1e7; --card: #ffffff; --ink: #1f2937; --muted: #6b7280;
+      --accent: #b45309; --accent-dark: #92400e; --line: #e5e0d5;
+      --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 24px; background: #1c1917; color: #fafaf9; }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    .sub { margin: 2px 0 0; color: #d6d3d1; font-size: .85rem; }
+    .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04); }
+    .card.wide { grid-column: 1 / -1; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 10px; }
+    input, select { width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: .95rem; background: #fff; color: var(--ink); }
+    input:focus, select:focus { outline: 2px solid #f59e0b55; border-color: var(--accent); }
+    button { cursor: pointer; border: 0; border-radius: 8px; padding: 9px 14px; font-size: .9rem; font-weight: 600; background: var(--accent); color: #fff; }
+    button:hover { background: var(--accent-dark); }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.secondary { background: #44403c; }
+    button.secondary:hover { background: #292524; }
+    button.ghost { background: transparent; color: inherit; border: 1px solid currentColor; }
+    header button.ghost:hover, header a.ghost:hover { background: #ffffff22; }
+    .card button.ghost { color: var(--accent); }
+    .card button.ghost:hover { background: #fef3c7; }
+    a.ghost { color: #fff; text-decoration: none; border: 1px solid currentColor; border-radius: 8px; padding: 7px 12px; font-size: .85rem; font-weight: 600; display: inline-block; }
+    button.small { padding: 4px 10px; font-size: .78rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    .result { white-space: pre-line; font-size: .9rem; margin: 10px 0 0; }
+    .err { color: var(--bad); }
+    .ok-text { color: var(--ok); }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e7e5e4; color: #44403c; }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); }
+    .tag { font-size: .72rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: #f5f5f4; color: var(--muted); border: 1px solid var(--line); }
+    .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: #bbf7d0; }
+    .table-wrap { overflow-x: auto; font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .status { font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #f5f5f4; }
+    .status.delivered { background: var(--ok-bg); color: var(--ok); }
+    .status.failed { background: var(--bad-bg); color: var(--bad); }
+    .status.paid, .status.cooked { background: #fef3c7; color: #92400e; }
+    .log { max-height: 380px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .8rem; display: flex; flex-direction: column; gap: 8px; }
+    .entry { border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 8px; padding: 8px 10px; background: #fcfbf8; }
+    .entry.bad { border-left-color: var(--bad); }
+    .entry-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .method { font-weight: 700; }
+    .code { font-weight: 700; color: var(--ok); }
+    .entry.bad .code { color: var(--bad); }
+    .ms { color: var(--muted); }
+    .entry details { margin-top: 6px; }
+    .entry summary { cursor: pointer; color: var(--muted); }
+    .entry pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; background: #f5f5f4; padding: 8px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🍛 Dhaba Express — Test Console</h1>
+    <p class="sub">Har button ek real API request bhejta hai. Neeche "Request log" mein status code aur response dekho.</p>
+  </div>
+  <div class="header-right">
+    <span id="status-pill" class="pill">checking API…</span>
+    <button id="health-btn" class="ghost">Health check</button>
+    <a class="ghost" href="/docs" target="_blank" rel="noopener">Swagger /docs ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="auth-card">
+    <h2>1 · Account <span id="auth-state" class="tag">not logged in</span></h2>
+    <form id="auth-form" autocomplete="off">
+      <label>Username
+        <input id="username" value="sara" required>
+      </label>
+      <label>Password (8+ characters)
+        <input id="password" type="text" value="chai-lover-99" required>
+      </label>
+      <div class="row">
+        <button type="submit" id="register-btn">Register</button>
+        <button type="button" id="login-btn" class="secondary">Login</button>
+        <button type="button" id="logout-btn" class="ghost">Logout</button>
+      </div>
+    </form>
+    <p class="muted">Register naya user banata hai (username ek dafa). Login purane user ko check karta hai. Credentials sirf is tab mein yaad rehte hain.</p>
+    <p id="auth-msg" class="result"></p>
+  </section>
+
+  <section class="card" id="menu-card">
+    <h2>2 · Menu <button id="refresh-menu-btn" class="ghost small">Refresh</button></h2>
+    <div id="menu-list" class="table-wrap muted">loading…</div>
+  </section>
+
+  <section class="card" id="order-card">
+    <h2>3 · Place an order</h2>
+    <form id="order-form" autocomplete="off">
+      <label>Dish (list se chuno, ya “pizza” likh kar error test karo)
+        <input id="dish" list="dish-options" value="chai" placeholder="chai">
+        <datalist id="dish-options"></datalist>
+      </label>
+      <label>Quantity (1–20; 0 ya 21 se error test karo)
+        <input id="quantity" type="number" value="1">
+      </label>
+      <div class="row">
+        <button type="submit" id="order-btn">Place order</button>
+      </div>
+    </form>
+    <p id="order-result" class="result"></p>
+  </section>
+
+  <section class="card" id="orders-card">
+    <h2>4 · My orders <button id="my-orders-btn" class="ghost small">Load</button></h2>
+    <div id="orders-list" class="table-wrap muted">“Load” dabao.</div>
+  </section>
+
+  <section class="card" id="cook-card">
+    <h2>5 · Kitchen</h2>
+    <p class="muted">Har “placed” order cook hota hai: payment → stove → rider. 2–4 second lagte hain.</p>
+    <div class="row">
+      <button id="cook-btn">Cook all placed orders</button>
+    </div>
+    <p id="cook-result" class="result"></p>
+  </section>
+
+  <section class="card" id="report-card">
+    <h2>6 · Sales report <button id="report-btn" class="ghost small">Load</button></h2>
+    <div id="report-result" class="result muted">“Load” dabao.</div>
+  </section>
+
+  <section class="card wide" id="log-card">
+    <h2>Request log <button id="clear-log-btn" class="ghost small">Clear</button></h2>
+    <div id="log" class="log"><p class="muted">Koi request abhi tak nahi.</p></div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let creds = JSON.parse(sessionStorage.getItem("dhaba_creds") || "null");
+  let logCount = 0;
+
+  function setAuthState() {
+    const el = $("auth-state");
+    if (creds) {
+      el.textContent = "logged in as " + creds.username;
+      el.className = "tag ok";
+    } else {
+      el.textContent = "not logged in";
+      el.className = "tag";
+    }
+  }
+
+  function basicAuth() {
+    const bytes = new TextEncoder().encode(creds.username + ":" + creds.password);
+    let binary = "";
+    for (const b of bytes) binary += String.fromCharCode(b);
+    return "Basic " + btoa(binary);
+  }
+
+  function pretty(value) {
+    if (value === undefined) return "";
+    return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  }
+
+  function detailOf(result) {
+    const d = result.data;
+    if (d && typeof d === "object" && "detail" in d) {
+      return typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail);
+    }
+    if (d === null || d === undefined) return "HTTP " + result.status;
+    return typeof d === "string" ? d : JSON.stringify(d);
+  }
+
+  function addLog(method, path, status, ms, reqBody, resBody) {
+    const log = $("log");
+    if (logCount === 0) log.innerHTML = "";
+    logCount++;
+
+    const ok = status >= 200 && status < 300;
+    const entry = document.createElement("div");
+    entry.className = "entry " + (ok ? "ok" : "bad");
+
+    const head = document.createElement("div");
+    head.className = "entry-head";
+    const methodEl = document.createElement("span");
+    methodEl.className = "method";
+    methodEl.textContent = method;
+    const pathEl = document.createElement("code");
+    pathEl.textContent = path;
+    const codeEl = document.createElement("span");
+    codeEl.className = "code";
+    codeEl.textContent = status || "ERR";
+    const msEl = document.createElement("span");
+    msEl.className = "ms";
+    msEl.textContent = Math.round(ms) + " ms";
+    head.append(methodEl, pathEl, codeEl, msEl);
+    entry.appendChild(head);
+
+    const details = document.createElement("details");
+    if (!ok) details.open = true;
+    const summary = document.createElement("summary");
+    summary.textContent = ok ? "details" : "error details";
+    details.appendChild(summary);
+    if (reqBody !== undefined) {
+      const pre = document.createElement("pre");
+      pre.textContent = "request:  " + pretty(reqBody);
+      details.appendChild(pre);
+    }
+    const pre2 = document.createElement("pre");
+    pre2.textContent = "response: " + pretty(resBody);
+    details.appendChild(pre2);
+    entry.appendChild(details);
+
+    log.appendChild(entry);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function api(method, path, options = {}) {
+    const { body, auth = false } = options;
+    const headers = { Accept: "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (auth) {
+      if (!creds) {
+        addLog(method, path, 0, 0, body, "Pehle Register ya Login karo.");
+        return { ok: false, status: 0, data: "Pehle Register ya Login karo." };
+      }
+      headers.Authorization = basicAuth();
+    }
+
+    const started = performance.now();
+    let status = 0;
+    let data = null;
+    try {
+      const res = await fetch(path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch {
+        data = text;
+      }
+      status = res.status;
+    } catch (err) {
+      data = String(err);
+    }
+    addLog(method, path, status, performance.now() - started, body, data);
+    return { ok: status >= 200 && status < 300, status, data };
+  }
+
+  function showText(id, text, kind) {
+    const el = $(id);
+    el.className = "result" + (kind ? " " + kind : "");
+    el.textContent = text;
+  }
+
+  async function checkHealth() {
+    const pill = $("status-pill");
+    pill.textContent = "checking…";
+    pill.className = "pill";
+    const r = await api("GET", "/health");
+    if (r.ok) {
+      pill.textContent = "API healthy ✓";
+      pill.className = "pill ok";
+    } else {
+      pill.textContent = "API down ✗";
+      pill.className = "pill bad";
+    }
+  }
+
+  async function loadMenu() {
+    const box = $("menu-list");
+    const r = await api("GET", "/menu");
+    if (!r.ok) {
+      box.textContent = "Menu load nahi hua: " + detailOf(r);
+      return;
+    }
+    const rows = r.data.map((d) =>
+      "<tr>" +
+        "<td><strong>" + d.name + "</strong></td>" +
+        "<td>Rs " + d.price + "</td>" +
+        "<td>" + d.cook_seconds + "s</td>" +
+        '<td><button class="ghost small" data-dish="' + d.name + '">Order</button></td>' +
+      "</tr>"
+    ).join("");
+    box.innerHTML =
+      "<table><thead><tr><th>Dish</th><th>Price</th><th>Cook</th><th></th></tr></thead>" +
+      "<tbody>" + rows + "</tbody></table>";
+    box.querySelectorAll("button[data-dish]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("dish").value = btn.dataset.dish;
+        $("quantity").value = 1;
+        $("order-card").scrollIntoView({ behavior: "smooth", block: "center" });
+        $("quantity").focus();
+      });
+    });
+    $("dish-options").innerHTML = r.data
+      .map((d) => '<option value="' + d.name + '"></option>')
+      .join("");
+  }
+
+  function readAccountForm() {
+    const username = $("username").value.trim();
+    const password = $("password").value;
+    if (!username || !password) {
+      showText("auth-msg", "Username aur password dono likho.", "err");
+      return null;
+    }
+    return { username, password };
+  }
+
+  async function register() {
+    const chosen = readAccountForm();
+    if (!chosen) return;
+    const r = await api("POST", "/register", { body: chosen });
+    if (r.ok) {
+      creds = chosen;
+      sessionStorage.setItem("dhaba_creds", JSON.stringify(creds));
+      setAuthState();
+      showText("auth-msg", "Registered #" + r.data.id + " (" + r.data.username + ") — ab tum logged in ho.", "ok-text");
+    } else {
+      showText("auth-msg", "Register nahi hua: " + detailOf(r), "err");
+    }
+  }
+
+  async function login() {
+    const chosen = readAccountForm();
+    if (!chosen) return;
+    const previous = creds;
+    creds = chosen;
+    const r = await api("GET", "/my-orders", { auth: true });
+    if (r.ok) {
+      sessionStorage.setItem("dhaba_creds", JSON.stringify(creds));
+      setAuthState();
+      showText("auth-msg", "Welcome back, " + chosen.username + "!", "ok-text");
+      renderOrders(r.data);
+    } else {
+      creds = previous;
+      setAuthState();
+      showText("auth-msg", "Login nahi hua: " + detailOf(r), "err");
+    }
+  }
+
+  function logout() {
+    creds = null;
+    sessionStorage.removeItem("dhaba_creds");
+    setAuthState();
+    showText("auth-msg", "Logged out.", "");
+  }
+
+  async function placeOrder(event) {
+    event.preventDefault();
+    const dish = $("dish").value.trim();
+    const raw = $("quantity").value.trim();
+    const body = { dish, quantity: raw === "" ? null : Number(raw) };
+    const r = await api("POST", "/orders", { body, auth: true });
+    if (r.ok) {
+      showText(
+        "order-result",
+        "Order #" + r.data.id + ": " + r.data.quantity + " x " + r.data.dish +
+          " — Rs " + r.data.total + " (" + r.data.status + ")",
+        "ok-text"
+      );
+      loadMyOrders();
+    } else {
+      showText("order-result", "Order nahi hua: " + detailOf(r), "err");
+    }
+  }
+
+  function renderOrders(list) {
+    const box = $("orders-list");
+    if (!list.length) {
+      box.innerHTML = '<p class="muted">Abhi koi order nahi.</p>';
+      return;
+    }
+    const rows = list.map((o) =>
+      "<tr>" +
+        "<td>#" + o.id + "</td>" +
+        "<td>" + o.quantity + " x " + o.dish + "</td>" +
+        "<td>Rs " + o.total + "</td>" +
+        '<td><span class="status ' + o.status + '">' + o.status + "</span></td>" +
+      "</tr>"
+    ).join("");
+    box.innerHTML =
+      "<table><thead><tr><th>Id</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>" +
+      "<tbody>" + rows + "</tbody></table>";
+  }
+
+  async function loadMyOrders() {
+    const box = $("orders-list");
+    const r = await api("GET", "/my-orders", { auth: true });
+    if (r.ok) {
+      renderOrders(r.data);
+    } else {
+      box.innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "err";
+      p.textContent = detailOf(r);
+      box.appendChild(p);
+    }
+  }
+
+  async function cookAll() {
+    const btn = $("cook-btn");
+    btn.disabled = true;
+    btn.textContent = "Cooking…";
+    showText("cook-result", "Kitchen chal raha hai…", "");
+    const r = await api("POST", "/cook", { auth: true });
+    btn.disabled = false;
+    btn.textContent = "Cook all placed orders";
+    if (!r.ok) {
+      showText("cook-result", "Cook nahi hua: " + detailOf(r), "err");
+      return;
+    }
+    const lines = r.data.orders.map(
+      (o) => "#" + o.id + " " + o.quantity + " x " + o.dish + ": " + o.status
+    );
+    if (!lines.length) lines.push("Koi placed order nahi tha.");
+    lines.push("Delivery in about " + r.data.delivery_minutes + " minutes");
+    showText("cook-result", lines.join("\n"), "");
+    loadMyOrders();
+  }
+
+  async function loadReport() {
+    const r = await api("GET", "/report", { auth: true });
+    if (!r.ok) {
+      showText("report-result", "Report nahi mili: " + detailOf(r), "err");
+      return;
+    }
+    const d = r.data;
+    const entries = Object.entries(d.by_status || {});
+    const by = entries.length
+      ? entries.map(([key, count]) => key + ": " + count).join(", ")
+      : "—";
+    showText(
+      "report-result",
+      "Orders: " + d.orders +
+        "\nBy status: " + by +
+        "\nRevenue (delivered only): Rs " + d.revenue +
+        "\nBest seller: " + (d.best_seller === null ? "—" : d.best_seller),
+      ""
+    );
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setAuthState();
+    $("health-btn").addEventListener("click", checkHealth);
+    $("refresh-menu-btn").addEventListener("click", loadMenu);
+    $("auth-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      register();
+    });
+    $("login-btn").addEventListener("click", login);
+    $("logout-btn").addEventListener("click", logout);
+    $("order-form").addEventListener("submit", placeOrder);
+    $("my-orders-btn").addEventListener("click", loadMyOrders);
+    $("cook-btn").addEventListener("click", cookAll);
+    $("report-btn").addEventListener("click", loadReport);
+    $("clear-log-btn").addEventListener("click", () => {
+      logCount = 0;
+      $("log").innerHTML = '<p class="muted">Log clear.</p>';
+    });
+    checkHealth();
+    loadMenu();
+  });
+</script>
+</body>
+</html>
