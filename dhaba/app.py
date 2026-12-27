@@ -1,5 +1,6 @@
 """The screen: read a command, run it, show the answer."""
 import asyncio
+import json
 import logging
 from getpass import getpass
 
@@ -50,28 +51,44 @@ async def menu(session: Session) -> str:
 
 @command("order")
 async def order(session: Session, dish: str, quantity: str = "1") -> str:
-    # TODO: needs a logged-in user: session.require_user()
-    # TODO: quantity arrives as text: check it, then call orders.place_order
-    # TODO: return a short sentence with the id, dish and total
-    raise NotImplementedError
+    user = session.require_user()
+    try:
+        qty = int(quantity)
+    except ValueError:
+        raise BadOrder(f"Quantity must be a number, not {quantity!r}") from None
+    placed = await asyncio.to_thread(orders.place_order, user, dish, qty)
+    return f"Order #{placed.id}: {qty} x {dish} - Rs {placed.total}"
 
 
 @command("my-orders")
 async def my_orders(session: Session) -> str:
-    # TODO: show this user's orders, one per line
-    raise NotImplementedError
+    user = session.require_user()
+    mine = await asyncio.to_thread(orders.orders_of, user)
+    if not mine:
+        return "You have no orders yet."
+    return "\n".join(
+        f"#{o.id} {o.quantity} x {o.dish} - Rs {o.total} ({o.status})"
+        for o in mine
+    )
 
 
 @command("cook")
 async def cook(session: Session) -> str:
-    # TODO: needs a login. Run process_all and show each result and the delivery time
-    raise NotImplementedError
+    session.require_user()
+    done, minutes = await process_all()
+    lines = [f"#{o.id} {o.quantity} x {o.dish}: {o.status}" for o in done]
+    if not done:
+        lines.append("No waiting orders.")
+    lines.append(f"Delivery in about {minutes} minutes")
+    return "\n".join(lines)
 
 
 @command("report")
 async def report(session: Session) -> str:
-    # TODO: needs a login. Build, save and show the report
-    raise NotImplementedError
+    session.require_user()
+    result = build_report(orders.all_orders())
+    save_report(result)
+    return json.dumps(result, indent=2)
 
 
 async def handle(session: Session, line: str) -> str:
