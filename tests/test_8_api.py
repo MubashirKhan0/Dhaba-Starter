@@ -21,6 +21,31 @@ def call(method: str, url: str, **kwargs) -> httpx2.Response:
     return asyncio.run(ask())
 
 
+def test_root_serves_the_test_ui():
+    response = call("GET", "/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    html = response.text
+    for marker in [
+        'id="auth-form"',
+        'id="order-form"',
+        'id="my-orders-btn"',
+        'id="cook-btn"',
+        'id="report-btn"',
+        'id="log"',
+        "/health",
+    ]:
+        assert marker in html
+
+
+def test_api_info_and_docs_still_work():
+    info = call("GET", "/api")
+    assert info.status_code == 200
+    assert info.json()["docs"] == "/docs"
+    assert info.json()["ui"] == "/"
+    assert call("GET", "/docs").status_code == 200
+
+
 def test_health_and_menu():
     assert call("GET", "/health").json() == {"status": "ok"}
     response = call("GET", "/menu")

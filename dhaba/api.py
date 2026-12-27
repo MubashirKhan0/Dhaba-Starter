@@ -6,10 +6,11 @@ On Vercel:    main.py exports this ``app``; see the README.
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
@@ -89,9 +90,18 @@ class OrderBody(BaseModel):
     quantity: int = 1
 
 
-@app.get("/", tags=["info"])
-async def root() -> dict:
-    return {"name": "Dhaba Express API", "docs": "/docs", "health": "/health"}
+UI_FILE = Path(__file__).resolve().parent / "static" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+async def ui() -> FileResponse:
+    """The test console: a small HTML page that calls this API."""
+    return FileResponse(UI_FILE, media_type="text/html")
+
+
+@app.get("/api", tags=["info"])
+async def api_info() -> dict:
+    return {"name": "Dhaba Express API", "ui": "/", "docs": "/docs", "health": "/health"}
 
 
 @app.get("/health", tags=["info"])

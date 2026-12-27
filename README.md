@@ -27,11 +27,18 @@ non-commercial use. The payment company is pretend: no real money moves.
 The same system is also a JSON API (FastAPI), so it can be deployed on Vercel.
 
 ```
-uv run uvicorn dhaba.api:app --reload     # open http://127.0.0.1:8000/docs
+uv run uvicorn dhaba.api:app --reload     # open http://127.0.0.1:8000/
 ```
+
+Open `/` in a browser for the **test console**: a small page with buttons for
+register, login, menu, placing an order, my orders, cooking and the report. Every
+request and its response (status code included) shows up in the request log, so
+error cases are easy to try too (wrong password, unknown dish, bad quantity).
 
 | Method | Path | Login | What it does |
 |---|---|---|---|
+| GET | `/` | no | test console (HTML) |
+| GET | `/api` | no | API info (`ui`, `docs`, `health`) |
 | GET | `/health` | no | `{"status": "ok"}` |
 | POST | `/register` | no | body `{"username", "password"}` creates a user |
 | GET | `/menu` | no | dishes with price and cook time |
