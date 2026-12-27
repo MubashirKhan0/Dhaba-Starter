@@ -7,12 +7,25 @@ from dhaba.models import Order
 
 
 def build_report(orders: Iterable[Order]) -> dict:
-    # TODO: count orders by status
-    # TODO: add up revenue and dishes from delivered orders only
-    # TODO: return orders, by_status, revenue and best_seller (None if nothing sold)
-    raise NotImplementedError
+    by_status: Counter[str] = Counter()
+    dishes: Counter[str] = Counter()
+    total = 0
+    revenue = 0
+    for order in orders:
+        total += 1
+        by_status[order.status] += 1
+        if order.status == "delivered":
+            revenue += order.total
+            dishes[order.dish] += order.quantity
+    best_seller = dishes.most_common(1)[0][0] if dishes else None
+    return {
+        "orders": total,
+        "by_status": dict(by_status),
+        "revenue": revenue,
+        "best_seller": best_seller,
+    }
 
 
 def save_report(report: dict, path: str = "report.json") -> None:
-    # TODO: write the report as JSON, using with
-    raise NotImplementedError
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(report, file, indent=2)
