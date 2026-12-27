@@ -5,7 +5,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DB_PATH: str = os.getenv("DB_PATH", "dhaba.db")
+# Vercel's filesystem is read-only except for /tmp, and Vercel sets VERCEL=1.
+_DEFAULT_DB = "/tmp/dhaba.db" if os.getenv("VERCEL") else "dhaba.db"
+
+DB_PATH: str = os.getenv("DB_PATH", _DEFAULT_DB)
 LOG_FILE: str = os.getenv("LOG_FILE", "dhaba.log")
 WEATHER_URL: str = os.getenv(
     "WEATHER_URL", "https://api.open-meteo.com/v1/forecast"
